@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## v3.0.1 (2026-12-04)
+
+### Bug Fixes
+
+* match the setup-python version by dep name
+### Build System
+
+* drop version-specific python classifiers
+### Continuous Integration
+
+* run windows smoke tests explicitly with pwsh
+* test on python 3.15 to match the release build
+* update github-releases dependency python to 3.15 (#169)
+* update python-semantic-release/python-semantic-release action to v10.7.0 (#168)
 ## v3.0.0 (2026-09-06)
 
 ### Continuous Integration
