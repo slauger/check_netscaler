@@ -103,6 +103,7 @@ jobs:
 
     - name: Smoke test (Windows)
       if: runner.os == 'Windows'
+      shell: pwsh
       run: |
         dist\check_netscaler.exe --version
         dist\check_netscaler.exe --help
