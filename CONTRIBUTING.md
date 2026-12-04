@@ -163,7 +163,7 @@ def test_new_feature():
 - **Unit tests** for all commands
 - **Mock-based** testing (no live NetScaler required)
 - **Coverage** should not decrease
-- Tests must **pass** on Python 3.12, 3.13, 3.14
+- Tests must **pass** on Python 3.12, 3.13, 3.14, 3.15
 
 ## Code Style
 
