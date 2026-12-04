@@ -17,9 +17,7 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: System Administrators",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: System :: Monitoring",
 ]
 
@@ -60,7 +58,7 @@ python_functions = ["test_*"]
 
 [tool.black]
 line-length = 100
-target-version = ['py312', 'py313', 'py314']
+target-version = ['py312', 'py313', 'py314', 'py315']
 include = '\.pyi?$'
 
 [tool.ruff]

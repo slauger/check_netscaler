@@ -17,7 +17,7 @@
     },
     {
       "matchManagers": ["github-actions"],
-      "matchPackageNames": ["python"],
+      "matchDepNames": ["python"],
       "semanticCommitType": "fix",
       "automerge": true,
       "automergeType": "pr"

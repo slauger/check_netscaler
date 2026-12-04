@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.12', '3.13', '3.14']
+        python-version: ['3.12', '3.13', '3.14', '3.15']
       fail-fast: false
 
     steps:
@@ -116,7 +116,7 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Set up Python 3.14
+    - name: Set up Python 3.15
       uses: actions/setup-python@v7
       with:
         python-version: '3.15'
@@ -140,6 +140,7 @@ jobs:
 
     - name: Smoke test (Windows)
       if: runner.os == 'Windows'
+      shell: pwsh
       run: |
         dist\check_netscaler.exe --version
         dist\check_netscaler.exe --help
