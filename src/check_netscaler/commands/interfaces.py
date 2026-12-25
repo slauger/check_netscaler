@@ -39,13 +39,14 @@ class InterfacesCommand(BaseCommand):
                     message=f"Invalid endpoint: {endpoint}",
                 )
 
-            if "interface" not in data:
+            response_key = self.find_response_key(data, "interface")
+            if response_key is None:
                 return CheckResult(
                     status=STATE_UNKNOWN,
                     message="interfaces: 'interface' not found in API response",
                 )
 
-            response = data["interface"]
+            response = data[response_key]
 
             # Handle both single object and list
             if not isinstance(response, list):

@@ -48,6 +48,32 @@ class BaseCommand(ABC):
         self.client = client
         self.args = args
 
+    @staticmethod
+    def find_response_key(data: Dict[str, Any], objecttype: str) -> Optional[str]:
+        """
+        Find the key holding the objects of the given type in a NITRO response
+
+        NITRO does not consistently use the lowercase object type as response
+        key (e.g. "interface" is returned as "Interface"), so fall back to a
+        case-insensitive lookup when there is no exact match.
+
+        Args:
+            data: Parsed NITRO API response
+            objecttype: Requested object type (e.g. "lbvserver")
+
+        Returns:
+            The matching key of the response, or None if there is none
+        """
+        if objecttype in data:
+            return objecttype
+
+        wanted = objecttype.lower()
+        for key in data:
+            if isinstance(key, str) and key.lower() == wanted:
+                return key
+
+        return None
+
     @abstractmethod
     def execute(self) -> CheckResult:
         """

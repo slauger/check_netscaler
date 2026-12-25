@@ -364,6 +364,67 @@ class TestInterfacesCommand:
         assert result.status == STATE_UNKNOWN
         assert "not found in API response" in result.message
 
+    def test_capitalised_response_key(self):
+        """Test response key "Interface" as returned by a real NetScaler"""
+        client = self.create_mock_client()
+        client.get_config.return_value = {
+            "errorcode": 0,
+            "message": "Done",
+            "severity": "NONE",
+            "Interface": [
+                {
+                    "devicename": "0/1",
+                    "linkstate": "1",
+                    "intfstate": "1",
+                    "state": "ENABLED",
+                    "actspeed": "1000",
+                    "actualmtu": "1500",
+                    "vlan": "1",
+                    "intftype": "Ethernet",
+                }
+            ],
+        }
+
+        args = self.create_args()
+        command = InterfacesCommand(client, args)
+        result = command.execute()
+
+        assert result.status == STATE_OK
+        assert "device: 0/1" in result.message
+
+    def test_capitalised_response_key_stat_endpoint(self):
+        """Test response key "Interface" on the stat endpoint"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {
+            "Interface": [
+                {
+                    "devicename": "0/1",
+                    "linkstate": "0",
+                    "intfstate": "1",
+                    "state": "ENABLED",
+                }
+            ]
+        }
+
+        args = self.create_args(endpoint="stat")
+        command = InterfacesCommand(client, args)
+        result = command.execute()
+
+        assert result.status == STATE_CRITICAL
+        assert 'interface 0/1 has linkstate "DOWN"' in result.message
+
+    def test_capitalised_response_key_empty_list(self):
+        """Test that an empty "Interface" list is reported as no interfaces"""
+        client = self.create_mock_client()
+        client.get_config.return_value = {"Interface": []}
+
+        args = self.create_args()
+        command = InterfacesCommand(client, args)
+        result = command.execute()
+
+        assert result.status == STATE_UNKNOWN
+        assert "no interfaces found" in result.message
+
     def test_stat_endpoint(self):
         """Test with stat endpoint"""
         client = self.create_mock_client()

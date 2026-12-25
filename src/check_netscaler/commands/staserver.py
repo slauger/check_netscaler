@@ -52,13 +52,14 @@ class STAServerCommand(BaseCommand):
                     message=f"Invalid endpoint: {endpoint}",
                 )
 
-            if objecttype not in data:
+            response_key = self.find_response_key(data, objecttype)
+            if response_key is None:
                 return CheckResult(
                     status=STATE_UNKNOWN,
                     message=f"staserver: objecttype '{objecttype}' not found in API response",
                 )
 
-            response = data[objecttype]
+            response = data[response_key]
 
             # Handle both single object and list
             if not isinstance(response, list):

@@ -92,8 +92,9 @@ class StateCommand(BaseCommand):
     def _extract_objects(self, data: Dict[str, Any], objecttype: str) -> List[Dict]:
         """Extract object list from API response"""
         # NITRO API returns data in format: {objecttype: [...]}
-        if objecttype in data:
-            obj_data = data[objecttype]
+        response_key = self.find_response_key(data, objecttype)
+        if response_key is not None:
+            obj_data = data[response_key]
             # Can be a list or a single object
             if isinstance(obj_data, list):
                 return obj_data

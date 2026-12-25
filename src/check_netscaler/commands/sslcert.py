@@ -54,13 +54,14 @@ class SSLCertCommand(BaseCommand):
             objectname = getattr(self.args, "objectname", None)
             data = self.client.get_config(objecttype, objectname)
 
-            if objecttype not in data:
+            response_key = self.find_response_key(data, objecttype)
+            if response_key is None:
                 return CheckResult(
                     status=STATE_UNKNOWN,
                     message=f"{objecttype} data not found in API response",
                 )
 
-            certs = data[objecttype]
+            certs = data[response_key]
 
             # Handle both single object and list
             if not isinstance(certs, list):

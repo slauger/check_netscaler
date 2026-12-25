@@ -170,23 +170,26 @@ class MockNITROServer:
             data = json.load(f)
 
         # If resource_name specified, filter results
-        if resource_name and resource_type in data:
+        # The response key is not always the lowercase resource type (e.g. "Interface")
+        response_key = next((k for k in data if k.lower() == resource_type.lower()), None)
+
+        if resource_name and response_key is not None:
             # Get the correct identifier field for this resource type
             id_field = self.RESOURCE_ID_FIELDS.get(resource_type, "name")
 
-            resources = data[resource_type]
+            resources = data[response_key]
             if isinstance(resources, list):
                 # Filter list by identifier field
                 filtered = [r for r in resources if r.get(id_field) == resource_name]
                 if filtered:
                     # Always return as list for consistency (some commands expect list)
-                    data[resource_type] = filtered
+                    data[response_key] = filtered
                 else:
                     return None
             elif isinstance(resources, dict):
                 # Single resource, check identifier field - wrap in list
                 if resources.get(id_field) == resource_name:
-                    data[resource_type] = [resources]
+                    data[response_key] = [resources]
                 else:
                     return None
 
