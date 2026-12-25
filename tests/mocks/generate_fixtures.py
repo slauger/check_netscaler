@@ -196,7 +196,7 @@ def generate_fixtures():
         "errorcode": 0,
         "message": "Done",
         "severity": "NONE",
-        "interface": [
+        "Interface": [
             {
                 "id": "0/1",
                 "devicename": "0/1",
@@ -250,7 +250,7 @@ def generate_fixtures():
         "errorcode": 0,
         "message": "Done",
         "severity": "NONE",
-        "interface": [
+        "Interface": [
             {
                 "id": "0/1",
                 "rxpkts": 1000000,

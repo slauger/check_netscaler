@@ -2,7 +2,7 @@
   "errorcode": 0,
   "message": "Done",
   "severity": "NONE",
-  "interface": [
+  "Interface": [
     {
       "id": "0/1",
       "rxpkts": 1000000,
