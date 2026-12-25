@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v3.0.2 (2026-12-25)
+
+### Bug Fixes
+
+* resolve NITRO response keys case-insensitively
 ## v3.0.1 (2026-12-04)
 
 ### Bug Fixes
