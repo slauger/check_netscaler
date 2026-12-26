@@ -398,10 +398,8 @@ class TestInterfacesCommand:
         client.get_stat.return_value = {
             "Interface": [
                 {
-                    "devicename": "0/1",
-                    "linkstate": "0",
-                    "intfstate": "1",
-                    "state": "ENABLED",
+                    "id": "0/1",
+                    "curintfstate": "DOWN",
                 }
             ]
         }
@@ -411,7 +409,7 @@ class TestInterfacesCommand:
         result = command.execute()
 
         assert result.status == STATE_CRITICAL
-        assert 'interface 0/1 has linkstate "DOWN"' in result.message
+        assert 'interface 0/1 has intfstate "DOWN"' in result.message
 
     def test_capitalised_response_key_empty_list(self):
         """Test that an empty "Interface" list is reported as no interfaces"""
@@ -429,16 +427,11 @@ class TestInterfacesCommand:
         """Test with stat endpoint"""
         client = self.create_mock_client()
         client.get_stat.return_value = {
-            "interface": [
+            "Interface": [
                 {
-                    "devicename": "0/1",
-                    "linkstate": "1",
-                    "intfstate": "1",
-                    "state": "ENABLED",
-                    "actspeed": "1000",
-                    "actualmtu": "1500",
-                    "vlan": "1",
-                    "intftype": "Ethernet",
+                    "id": "0/1",
+                    "curintfstate": "UP",
+                    "curlinkstate": "UP",
                 }
             ]
         }
@@ -448,8 +441,134 @@ class TestInterfacesCommand:
         result = command.execute()
 
         assert result.status == STATE_OK
+        assert result.message == "interfaces: device: 0/1 UP"
         client.get_stat.assert_called_once()
         client.get_config.assert_not_called()
+
+    def create_stat_interface(self, **kwargs):
+        """Create an interface as returned by the stat endpoint"""
+        interface = {
+            "id": "0/1",
+            "curintfstate": "UP",
+            "curlinkuptime": "12.04:11:32",
+            "totrxbytes": "161689500367",
+            "tottxbytes": "188498468284",
+            "totrxpkts": "1000000",
+            "tottxpkts": "950000",
+            "errpktrx": "0",
+            "errpkttx": "0",
+            "rxbytesrate": 1200,
+            "txbytesrate": 900,
+            "rxpktsrate": 12,
+            "txpktsrate": 9,
+            "errpktrxrate": 0,
+            "errpkttxrate": 0,
+        }
+        interface.update(kwargs)
+        return interface
+
+    def test_stat_endpoint_does_not_report_config_fields(self):
+        """Test that the stat output has no speed/MTU/VLAN/type placeholders"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {"Interface": [self.create_stat_interface()]}
+
+        args = self.create_args(endpoint="stat")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_OK
+        assert "Unknown" not in result.message
+        assert "N/A" not in result.message
+        assert "speed" not in result.message
+
+    def test_stat_endpoint_interface_down(self):
+        """Test stat endpoint with one interface DOWN"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {
+            "Interface": [
+                self.create_stat_interface(),
+                self.create_stat_interface(id="1/1", curintfstate="DOWN"),
+            ]
+        }
+
+        args = self.create_args(endpoint="stat")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_CRITICAL
+        assert result.message == (
+            'interfaces: interface 1/1 has intfstate "DOWN" - device: 0/1 UP; device: 1/1 DOWN'
+        )
+
+    def test_stat_endpoint_linkstate_down(self):
+        """Test stat endpoint with curlinkstate DOWN"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {
+            "Interface": [self.create_stat_interface(curlinkstate="DOWN")]
+        }
+
+        args = self.create_args(endpoint="stat")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_CRITICAL
+        assert 'interface 0/1 has linkstate "DOWN"' in result.message
+        assert "intfstate" not in result.message
+
+    def test_stat_endpoint_missing_state(self):
+        """Test stat endpoint when curintfstate is missing"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {"Interface": [{"id": "0/1"}]}
+
+        args = self.create_args(endpoint="stat")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_CRITICAL
+        assert 'interface 0/1 has intfstate "UNKNOWN"' in result.message
+
+    def test_stat_endpoint_perfdata(self):
+        """Test that the stat endpoint reports counters and rates"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {"Interface": [self.create_stat_interface()]}
+
+        args = self.create_args(endpoint="stat")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.perfdata == {
+            "0/1.totrxbytes": 161689500367.0,
+            "0/1.tottxbytes": 188498468284.0,
+            "0/1.totrxpkts": 1000000.0,
+            "0/1.tottxpkts": 950000.0,
+            "0/1.errpktrx": 0.0,
+            "0/1.errpkttx": 0.0,
+            "0/1.rxbytesrate": 1200.0,
+            "0/1.txbytesrate": 900.0,
+            "0/1.rxpktsrate": 12.0,
+            "0/1.txpktsrate": 9.0,
+            "0/1.errpktrxrate": 0.0,
+            "0/1.errpkttxrate": 0.0,
+        }
+
+    def test_stat_endpoint_filter_and_limit(self):
+        """Test that filter and limit use the id of the stat endpoint"""
+        client = self.create_mock_client()
+        client.get_stat.return_value = {
+            "Interface": [
+                self.create_stat_interface(id="0/0", curintfstate="DOWN"),
+                self.create_stat_interface(id="0/1"),
+                self.create_stat_interface(id="LO/1"),
+            ]
+        }
+
+        args = self.create_args(endpoint="stat", filter=r"^0/0$")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_OK
+        assert result.message == "interfaces: device: 0/1 UP; device: LO/1 UP"
+
+        args = self.create_args(endpoint="stat", limit=r"^LO/")
+        result = InterfacesCommand(client, args).execute()
+
+        assert result.status == STATE_OK
+        assert result.message == "interfaces: device: LO/1 UP"
+        assert all(label.startswith("LO/1.") for label in result.perfdata)
 
     def test_invalid_endpoint(self):
         """Test with invalid endpoint"""
