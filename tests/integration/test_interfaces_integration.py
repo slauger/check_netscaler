@@ -53,7 +53,10 @@ class TestInterfaceResponseKeyIntegration:
 
             result = InterfacesCommand(client, args).execute()
 
-            assert "not found in API response" not in result.message
+            assert result.status == STATE_OK
+            assert result.message == "interfaces: device: 0/1 UP; device: 1/1 UP"
+            assert result.perfdata["0/1.totrxbytes"] == 500000000.0
+            assert result.perfdata["1/1.rxbytesrate"] == 1200.0
 
     def test_perfdata_interface(self, mock_nitro_server):
         """Test perfdata command with objecttype interface"""
@@ -61,7 +64,7 @@ class TestInterfaceResponseKeyIntegration:
             args = Namespace(
                 command="perfdata",
                 objecttype="interface",
-                objectname="rxbytes,txbytes",
+                objectname="totrxbytes,tottxbytes",
                 endpoint="stat",
                 label="id",
                 separator=".",
@@ -70,7 +73,7 @@ class TestInterfaceResponseKeyIntegration:
             result = PerfdataCommand(client, args).execute()
 
             assert result.status == STATE_OK
-            assert "0/1.rxbytes" in result.perfdata
+            assert "0/1.totrxbytes" in result.perfdata
 
     def test_state_interface(self, mock_nitro_server):
         """Test state command with objecttype interface"""

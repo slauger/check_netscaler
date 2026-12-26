@@ -48,6 +48,46 @@ The check evaluates multiple state indicators:
 - WARNING if state=DISABLED
 - OK if all states indicate UP/ENABLED
 
+## Stat Endpoint
+
+By default the command reads `config/interface`. With `--endpoint stat` it reads
+`stat/interface` instead, which reports the current state together with traffic
+counters and rates:
+
+```bash
+check_netscaler -C interfaces --endpoint stat
+```
+
+**Output (OK):**
+```
+OK - interfaces: device: 0/1 UP; device: LO/1 UP | '0/1.totrxbytes'=161689500367.0;; '0/1.rxbytesrate'=1200.0;; ...
+```
+
+**Output (CRITICAL):**
+```
+CRITICAL - interfaces: interface 1/1 has intfstate "DOWN" - device: 0/1 UP; device: 1/1 DOWN | ...
+```
+
+The stat endpoint has its own schema:
+
+- The interface name is taken from `id`
+- CRITICAL if `curintfstate` is not `UP`
+- CRITICAL if `curlinkstate` is returned and not `UP`
+- Speed, MTU, VLAN and type are not available and therefore not shown
+
+Performance data per interface (as far as the appliance returns the field):
+
+| Label | Meaning |
+|---|---|
+| `totrxbytes`, `tottxbytes` | Bytes received / transmitted (counter) |
+| `totrxpkts`, `tottxpkts` | Packets received / transmitted (counter) |
+| `errpktrx`, `errpkttx` | Error packets received / transmitted (counter) |
+| `rxbytesrate`, `txbytesrate` | Bytes per second |
+| `rxpktsrate`, `txpktsrate` | Packets per second |
+| `errpktrxrate`, `errpkttxrate` | Error packets per second |
+
+`--filter`, `--limit` and `--separator` work the same way on both endpoints.
+
 ## Advanced Usage
 
 ### Filter by pattern
