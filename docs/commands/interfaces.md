@@ -21,32 +21,39 @@ check_netscaler -C interfaces
 
 **Output (OK):**
 ```
-OK: 4 interfaces UP (1/1, 1/2, 10/1, 10/2) | 1/1.rxbytes=... 1/1.txbytes=... 1/2.rxbytes=...
+OK - interfaces: device: 0/1 (speed: 1000, MTU: 1500, VLAN: 1, type: VMXNET3) ENABLED; device: LO/1 (speed: N/A, MTU: 1500, VLAN: 1, type: Loopback) ENABLED | '0/1.rxbytes'=161689500367.0;; '0/1.txbytes'=188498468284.0;; ...
 ```
 
 **Output (CRITICAL):**
 ```
-CRITICAL: 3 UP, 1 DOWN (10/2) | 1/1.rxbytes=... 1/2.rxbytes=... 10/1.rxbytes=...
+CRITICAL - interfaces: interface 1/1 has linkstate "DOWN" - device: 0/1 (speed: 1000, MTU: 1500, VLAN: 1, type: VMXNET3) ENABLED; device: 1/1 (speed: 1000, MTU: 1500, VLAN: 1, type: VMXNET3) ENABLED | ...
 ```
 
-### Check specific interface
+Problems are listed first, followed by the details of every checked interface.
+
+### Check a specific interface
 
 ```bash
-check_netscaler -C interfaces --filter "^1/1$"
+check_netscaler -C interfaces --limit "^1/1$"
 ```
 
 ## Interface States
 
-The check evaluates multiple state indicators:
+On the default `config` endpoint the check evaluates three fields per interface:
 
 - `linkstate` - Physical link state (1=UP, 0=DOWN)
 - `intfstate` - Interface state (1=UP, 0=DOWN)
 - `state` - Administrative state (ENABLED/DISABLED)
 
 **Status logic:**
-- CRITICAL if linkstate=0 or intfstate=0
-- WARNING if state=DISABLED
-- OK if all states indicate UP/ENABLED
+- CRITICAL if `linkstate` is not 1
+- CRITICAL if `intfstate` is not 1
+- CRITICAL if `state` is not `ENABLED`
+- OK otherwise
+
+There is no WARNING state. `linkstate` and `intfstate` are skipped when the
+appliance does not return them. Use `--filter` to exclude interfaces that are
+disabled or unplugged on purpose.
 
 ## Stat Endpoint
 
@@ -90,18 +97,26 @@ Performance data per interface (as far as the appliance returns the field):
 
 ## Advanced Usage
 
-### Filter by pattern
+`--filter` and `--limit` take a regular expression that is matched against the
+interface name:
 
-Check only uplink interfaces:
+- `--filter` **excludes** every interface that matches
+- `--limit` checks **only** the interfaces that match
+
+### Exclude interfaces
+
+Skip the management port:
 
 ```bash
-check_netscaler -C interfaces --filter "^10/"
+check_netscaler -C interfaces --filter "^0/0$"
 ```
 
-### Exclude management interfaces
+### Check only certain interfaces
+
+Check only the uplink interfaces:
 
 ```bash
-check_netscaler -C interfaces --limit "^0/"
+check_netscaler -C interfaces --limit "^10/"
 ```
 
 ### Custom separator for perfdata
@@ -110,26 +125,28 @@ check_netscaler -C interfaces --limit "^0/"
 check_netscaler -C interfaces --separator "_"
 ```
 
-Output: `1_1.rxbytes=...` instead of `1/1.rxbytes=...`
+The separator is placed between the interface name and the metric:
+`1/1_rxbytes` instead of `1/1.rxbytes`.
 
 ## Performance Data
 
-Per interface:
-```
-| devicename.rxbytes=bytes devicename.txbytes=bytes
-  devicename.rxpkts=packets devicename.txpkts=packets
-  devicename.rxerrors=errors devicename.txerrors=errors
-```
+Per interface on the `config` endpoint (as far as the appliance returns the field):
+
+| Label | Meaning |
+|---|---|
+| `<name>.rxbytes`, `<name>.txbytes` | Bytes received / transmitted |
+| `<name>.rxerrors`, `<name>.txerrors` | Receive / transmit errors |
 
 Example:
 ```
-| 1/1.rxbytes=12345678 1/1.txbytes=87654321 1/1.rxpkts=9876 1/1.txpkts=5432
-  1/1.rxerrors=0 1/1.txerrors=0
+| '1/1.rxbytes'=12345678.0;; '1/1.txbytes'=87654321.0;; '1/1.rxerrors'=0.0;; '1/1.txerrors'=0.0;;
 ```
+
+For the performance data of the stat endpoint see [Stat Endpoint](#stat-endpoint).
 
 ## Common Use Cases
 
-### 1. Monitor all production interfaces
+### 1. Monitor all interfaces
 
 ```bash
 check_netscaler -C interfaces
@@ -138,47 +155,43 @@ check_netscaler -C interfaces
 ### 2. Check 10GbE uplinks only
 
 ```bash
-check_netscaler -C interfaces --filter "^10/"
+check_netscaler -C interfaces --limit "^10/"
 ```
 
-### 3. Monitor specific interface
+### 3. Monitor a specific interface
 
 ```bash
-check_netscaler -C interfaces --filter "^1/1$"
+check_netscaler -C interfaces --limit "^1/1$"
 ```
 
-### 4. Exclude VLAN interfaces
+### 4. Exclude link aggregation channels
 
 ```bash
-check_netscaler -C interfaces --limit "^LA/"
+check_netscaler -C interfaces --filter "^LA/"
 ```
 
-### 5. Custom perfdata separator (for Icinga/Nagios compatibility)
+### 5. Link state with traffic rates
 
 ```bash
-check_netscaler -C interfaces --separator "_"
+check_netscaler -C interfaces --endpoint stat
 ```
 
 ## Interface Naming
 
 NetScaler interface formats:
-- Physical: `1/1`, `1/2`, `10/1`, `10/2`
+- Physical: `0/1`, `1/1`, `1/2`, `10/1`, `10/2`
 - Link Aggregation (LA): `LA/1`, `LA/2`
-- VLANs: Various formats depending on configuration
+- Loopback: `LO/1`
 
 ## Exit Codes
 
-- `0` (OK) - All interfaces UP and ENABLED
-- `1` (WARNING) - One or more interfaces DISABLED
-- `2` (CRITICAL) - One or more interfaces DOWN
-- `3` (UNKNOWN) - Cannot retrieve interface status
+- `0` (OK) - All checked interfaces are UP and ENABLED
+- `2` (CRITICAL) - One or more interfaces are DOWN or not ENABLED
+- `3` (UNKNOWN) - Cannot retrieve interface status, invalid `--filter`/`--limit` expression or invalid `--endpoint`
 
 ## Tips
 
-- Use `--filter` to monitor specific interface groups
-- Use `--limit` to exclude management or VLAN interfaces
-- The `--separator` option helps with special characters in perfdata
-- Physical interfaces use `slot/port` notation
-- Link state DOWN is always CRITICAL
-- Administrative DISABLED is WARNING
-- Performance data includes bytes, packets, and errors
+- Use `--limit` to check specific interface groups
+- Use `--filter` to exclude interfaces, e.g. the management port or unused ports
+- If `--filter` and `--limit` leave no interface, the result is OK with an empty list
+- Use `--endpoint stat` for traffic and error rates
