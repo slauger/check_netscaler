@@ -46,11 +46,11 @@ class TestAboveCommandIntegration:
             password="nsroot",
             ssl=False,
         ) as client:
-            # system stats have memoryusagepcnt=45.2
+            # system stats have memusagepcnt=45.2
             args = Namespace(
                 command="above",
                 objecttype="system",
-                objectname="memoryusagepcnt",
+                objectname="memusagepcnt",
                 warning="40",
                 critical="80",
                 filter=None,
@@ -62,7 +62,7 @@ class TestAboveCommandIntegration:
 
             assert result.status == STATE_WARNING
             assert "WARNING" in result.message
-            assert "memoryusagepcnt" in result.message
+            assert "memusagepcnt" in result.message
 
     def test_above_check_critical(self, mock_nitro_server):
         """Test above check when value exceeds critical threshold"""
