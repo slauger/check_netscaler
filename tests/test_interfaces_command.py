@@ -431,7 +431,7 @@ class TestInterfacesCommand:
                 {
                     "id": "0/1",
                     "curintfstate": "UP",
-                    "curlinkstate": "UP",
+                    "curlinkstate": "DOWN",
                 }
             ]
         }
@@ -499,7 +499,11 @@ class TestInterfacesCommand:
         )
 
     def test_stat_endpoint_linkstate_down(self):
-        """Test stat endpoint with curlinkstate DOWN"""
+        """Test that curlinkstate DOWN does not change the result
+
+        Appliances report curlinkstate DOWN for standalone ports whose link
+        is up (seen on NS14.1 Build 73.66).
+        """
         client = self.create_mock_client()
         client.get_stat.return_value = {
             "Interface": [self.create_stat_interface(curlinkstate="DOWN")]
@@ -508,9 +512,8 @@ class TestInterfacesCommand:
         args = self.create_args(endpoint="stat")
         result = InterfacesCommand(client, args).execute()
 
-        assert result.status == STATE_CRITICAL
-        assert 'interface 0/1 has linkstate "DOWN"' in result.message
-        assert "intfstate" not in result.message
+        assert result.status == STATE_OK
+        assert result.message == "interfaces: device: 0/1 UP"
 
     def test_stat_endpoint_missing_state(self):
         """Test stat endpoint when curintfstate is missing"""

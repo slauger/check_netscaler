@@ -254,7 +254,7 @@ def generate_fixtures():
             {
                 "id": "0/1",
                 "curintfstate": "UP",
-                "curlinkstate": "UP",
+                "curlinkstate": "DOWN",
                 "curlinkuptime": "10.00:00:00",
                 "curlinkdowntime": "00:00:00",
                 "totrxbytes": "500000000",
@@ -278,7 +278,7 @@ def generate_fixtures():
             {
                 "id": "1/1",
                 "curintfstate": "UP",
-                "curlinkstate": "UP",
+                "curlinkstate": "DOWN",
                 "curlinkuptime": "10.00:00:00",
                 "curlinkdowntime": "00:00:00",
                 "totrxbytes": "2500000000",

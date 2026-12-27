@@ -30,9 +30,6 @@ STAT_METRICS = [
     "errpkttxrate",
 ]
 
-# State fields of the stat endpoint (label in messages, field name)
-STAT_STATE_FIELDS = [("intfstate", "curintfstate"), ("linkstate", "curlinkstate")]
-
 
 class InterfacesCommand(BaseCommand):
     """Check network interfaces status"""
@@ -92,6 +89,8 @@ class InterfacesCommand(BaseCommand):
 
         The stat endpoint uses its own schema: the name is in "id", the state
         in "curintfstate" (UP/DOWN) and there is no speed, MTU, VLAN or type.
+        "curlinkstate" is not evaluated: appliances report it as DOWN for
+        standalone ports whose link is up.
 
         Returns:
             Tuple of device name, error messages and info message
@@ -99,15 +98,9 @@ class InterfacesCommand(BaseCommand):
         devicename = interface.get("id") or interface.get("devicename") or "Unknown"
         interface_errors = []
 
-        # curintfstate is always expected, curlinkstate only if the appliance returns it
         intfstate = str(interface.get("curintfstate") or "UNKNOWN").upper()
-
-        for label, field in STAT_STATE_FIELDS:
-            if field != "curintfstate" and interface.get(field) is None:
-                continue
-            value = str(interface.get(field) or "UNKNOWN").upper()
-            if value != "UP":
-                interface_errors.append(f'interface {devicename} has {label} "{value}"')
+        if intfstate != "UP":
+            interface_errors.append(f'interface {devicename} has intfstate "{intfstate}"')
 
         info = f"device: {devicename} {intfstate}"
 

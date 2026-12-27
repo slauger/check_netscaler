@@ -79,7 +79,8 @@ The stat endpoint has its own schema:
 
 - The interface name is taken from `id`
 - CRITICAL if `curintfstate` is not `UP`
-- CRITICAL if `curlinkstate` is returned and not `UP`
+- `curlinkstate` is not evaluated: appliances report it as `DOWN` for
+  standalone ports whose link is up
 - Speed, MTU, VLAN and type are not available and therefore not shown
 
 Performance data per interface (as far as the appliance returns the field):
