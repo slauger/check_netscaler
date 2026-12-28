@@ -251,52 +251,8 @@ def generate_fixtures():
         "message": "Done",
         "severity": "NONE",
         "Interface": [
-            {
-                "id": "0/1",
-                "rxpkts": 1000000,
-                "rxbytes": 500000000,
-                "rxerrors": 0,
-                "rxdrops": 0,
-                "txpkts": 950000,
-                "txbytes": 450000000,
-                "txerrors": 0,
-                "txdrops": 0,
-                "indisc": 0,
-                "outdisc": 0,
-                "fctls": 0,
-                "hanums": 0,
-                "stsstalls": 0,
-                "txstalls": 0,
-                "rxstalls": 0,
-                "bdgmacmoved": 0,
-                "bdgmuted": 0,
-                "vmac": 0,
-                "vmac6": 0,
-                "totnetscalerpkts": 1950000,
-            },
-            {
-                "id": "1/1",
-                "rxpkts": 5000000,
-                "rxbytes": 2500000000,
-                "rxerrors": 0,
-                "rxdrops": 0,
-                "txpkts": 4800000,
-                "txbytes": 2400000000,
-                "txerrors": 0,
-                "txdrops": 0,
-                "indisc": 0,
-                "outdisc": 0,
-                "fctls": 0,
-                "hanums": 0,
-                "stsstalls": 0,
-                "txstalls": 0,
-                "rxstalls": 0,
-                "bdgmacmoved": 0,
-                "bdgmuted": 0,
-                "vmac": 0,
-                "vmac6": 0,
-                "totnetscalerpkts": 9800000,
-            },
+            build_interface_stat("0/1", 500000000, 450000000, 1000000, 950000),
+            build_interface_stat("1/1", 2500000000, 2400000000, 5000000, 4800000),
         ],
     }
 
@@ -848,6 +804,73 @@ INCREMENT CNS_SSL citrix 12.0 permanent 1 \\
     print("📁 Total fixtures:")
     print(f"   - config: {len(list(config_dir.glob('*.json')))} files")
     print(f"   - stat: {len(list(stat_dir.glob('*.json')))} files")
+
+
+def build_interface_stat(
+    interface_id: str, rxbytes: int, txbytes: int, rxpkts: int, txpkts: int
+) -> dict:
+    """
+    Build an entry of the stat/interface response
+
+    Field set, order and types follow the response of a real appliance:
+    totals are strings, rates are numbers. A standalone port whose link is up
+    reports curintfstate UP together with curlinkstate DOWN.
+    """
+    return {
+        "id": interface_id,
+        "curintfstate": "UP",
+        "curlinkuptime": "10.00:00:00",
+        "curlinkdowntime": "00:00:00",
+        "totrxbytes": str(rxbytes),
+        "rxbytesrate": 1200,
+        "tottxbytes": str(txbytes),
+        "txbytesrate": 900,
+        "totrxpkts": str(rxpkts),
+        "rxpktsrate": 12,
+        "tottxpkts": str(txpkts),
+        "txpktsrate": 9,
+        "jumbopktsreceived": "0",
+        "jumbopktsreceivedrate": 0,
+        "jumbopktstransmitted": "0",
+        "jumbopktstransmittedrate": 0,
+        "trunkpktsreceived": "0",
+        "trunkpktsreceivedrate": 0,
+        "trunkpktstransmitted": "0",
+        "trunkpktstransmittedrate": 0,
+        "nictotmulticastpkts": "0",
+        "nicmulticastpktsrate": 0,
+        "totnetscalerpkts": str(rxpkts),
+        "netscalerpktsrate": 12,
+        "rxlacpdu": "0",
+        "rxlacpdurate": 0,
+        "txlacpdu": "0",
+        "txlacpdurate": 0,
+        "errpktrx": "0",
+        "errpktrxrate": 0,
+        "errpkttx": "0",
+        "errpkttxrate": 0,
+        "errifindiscards": "0",
+        "errifindiscardsrate": 0,
+        "nicerrifoutdiscards": "0",
+        "nicerrifoutdiscardsrate": 0,
+        "errdroppedrxpkts": "0",
+        "errdroppedrxpktsrate": 0,
+        "errdroppedtxpkts": "0",
+        "errdroppedtxpktsrate": 0,
+        "errlinkhangs": "0",
+        "nicstsstalls": "0",
+        "nictxstalls": "0",
+        "nicrxstalls": "0",
+        "nicerrdisables": "0",
+        "linkreinits": "0",
+        "totmacmoved": "0",
+        "macmovedrate": 0,
+        "errnicmuted": "0",
+        "rxcrcerrors": "0",
+        "rxcrcerrorsrate": 0,
+        "interfacealias": "",
+        "curlinkstate": "DOWN",
+    }
 
 
 def write_fixture(path: Path, data: dict):
