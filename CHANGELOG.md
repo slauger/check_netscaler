@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## v3.0.3 (2026-12-28)
+
+### Bug Fixes
+
+* do not evaluate curlinkstate on the stat endpoint
+* evaluate the stat endpoint with its own schema
+### Documentation
+
+* align the command reference with the actual behaviour
+### Testing
+
+* align stat fixtures with the schema of a real appliance
 ## v3.0.2 (2026-12-25)
 
 ### Bug Fixes
